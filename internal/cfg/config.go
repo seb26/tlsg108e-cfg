@@ -6,11 +6,11 @@ const NumPorts = 8
 type Config struct {
 	Hostname string
 	VLANs    map[uint16]string
-	PVIDs    [NumPorts]uint16
-	Ports    [NumPorts]PortVLANs
+	Ports    [NumPorts]Port
 }
 
-type PortVLANs struct {
+type Port struct {
+	PVID     uint16
 	Tagged   []uint16
 	Untagged []uint16
 }

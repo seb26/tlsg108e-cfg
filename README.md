@@ -42,19 +42,23 @@ echo '*.cfg diff=tlsg108e' >> .gitattributes
 ## Output
 
 ```yaml
+---
 hostname: sw1
-
 vlans:
-  1: Default
-  10: mgmt
-
-pvids:
-  port1: 20
-  # ...
-
-vlan-ports:
+  - vid: 1
+    name: Default
+  - vid: 10
+    name: mgmt
+ports:
   port1:
+    pvid: 20
     tagged: [10]
     untagged: [1]
-  # ...
+  # ... port2..port8
 ```
+
+
+## Limitations
+
+- only 802.1Q VLAN definitions are supported. MTU VLAN and Port-Based VLAN are not represented here.
+- VLAN entries are stored in **creation order** in the binary. The output is keyed by VID (in `vlans`) and by port (in `vlan-ports`), so creation order never reaches the YAML — re-creating a VLAN won't produce noisy unrelated diffs.

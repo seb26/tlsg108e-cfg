@@ -56,8 +56,10 @@ func TestDecode_HostnameAndPVIDs(t *testing.T) {
 		t.Errorf("hostname: got %q, want sw1", c.Hostname)
 	}
 	want := [NumPorts]uint16{20, 1, 1, 20, 20, 170, 170, 170}
-	if c.PVIDs != want {
-		t.Errorf("pvids: got %v, want %v", c.PVIDs, want)
+	for i, w := range want {
+		if c.Ports[i].PVID != w {
+			t.Errorf("port%d pvid: got %d, want %d", i+1, c.Ports[i].PVID, w)
+		}
 	}
 }
 

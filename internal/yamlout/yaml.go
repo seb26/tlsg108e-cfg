@@ -12,8 +12,8 @@ import (
 func Emit(c *cfg.Config) string {
 	var b strings.Builder
 
+	b.WriteString("---\n")
 	fmt.Fprintf(&b, "hostname: %s\n", quoteIfNeeded(c.Hostname))
-	b.WriteString("\n")
 
 	b.WriteString("vlans:\n")
 	vids := make([]uint16, 0, len(c.VLANs))
@@ -22,21 +22,17 @@ func Emit(c *cfg.Config) string {
 	}
 	sort.Slice(vids, func(i, j int) bool { return vids[i] < vids[j] })
 	for _, vid := range vids {
-		fmt.Fprintf(&b, "  %d: %s\n", vid, quoteIfNeeded(c.VLANs[vid]))
+		fmt.Fprintf(&b, "  - vid: %d\n", vid)
+		fmt.Fprintf(&b, "    name: %s\n", quoteIfNeeded(c.VLANs[vid]))
 	}
-	b.WriteString("\n")
 
-	b.WriteString("pvids:\n")
+	b.WriteString("ports:\n")
 	for i := 0; i < cfg.NumPorts; i++ {
-		fmt.Fprintf(&b, "  port%d: %d\n", i+1, c.PVIDs[i])
-	}
-	b.WriteString("\n")
-
-	b.WriteString("vlan-ports:\n")
-	for i := 0; i < cfg.NumPorts; i++ {
+		p := c.Ports[i]
 		fmt.Fprintf(&b, "  port%d:\n", i+1)
-		fmt.Fprintf(&b, "    tagged: %s\n", flowList(c.Ports[i].Tagged))
-		fmt.Fprintf(&b, "    untagged: %s\n", flowList(c.Ports[i].Untagged))
+		fmt.Fprintf(&b, "    pvid: %d\n", p.PVID)
+		fmt.Fprintf(&b, "    tagged: %s\n", flowList(p.Tagged))
+		fmt.Fprintf(&b, "    untagged: %s\n", flowList(p.Untagged))
 	}
 
 	return b.String()
@@ -74,7 +70,7 @@ func needsQuoting(s string) bool {
 	if first >= '0' && first <= '9' {
 		return true
 	}
-	if first == '-' || first == '?' || first == ':' || first == ',' ||
+	if first == '-' || first == '?' || first == ',' ||
 		first == '[' || first == ']' || first == '{' || first == '}' ||
 		first == '#' || first == '&' || first == '*' || first == '!' ||
 		first == '|' || first == '>' || first == '\'' || first == '"' ||
@@ -104,7 +100,7 @@ func escape(s string) string {
 			b.WriteString(`\"`)
 		default:
 			if c < 0x20 {
-				fmt.Fprintf(&b, `\x%02x`, c)
+				fmt.Fprintf(&b, `\x%02X`, c)
 			} else {
 				b.WriteByte(c)
 			}

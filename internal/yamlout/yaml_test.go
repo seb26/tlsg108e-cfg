@@ -16,60 +16,60 @@ func TestEmit_GoldenExample(t *testing.T) {
 			20:  "services",
 			170: "externalh",
 		},
-		PVIDs: [cfg.NumPorts]uint16{20, 1, 1, 20, 20, 170, 170, 170},
-		Ports: [cfg.NumPorts]cfg.PortVLANs{
-			{Tagged: []uint16{10, 20}, Untagged: []uint16{1}},
-			{Tagged: nil, Untagged: []uint16{1}},
-			{Tagged: nil, Untagged: []uint16{1}},
-			{Tagged: []uint16{20}, Untagged: []uint16{1}},
-			{Tagged: []uint16{20}, Untagged: []uint16{1}},
-			{Tagged: nil, Untagged: []uint16{170}},
-			{Tagged: nil, Untagged: []uint16{170}},
-			{Tagged: nil, Untagged: []uint16{170}},
+		Ports: [cfg.NumPorts]cfg.Port{
+			{PVID: 20, Tagged: []uint16{10, 20}, Untagged: []uint16{1}},
+			{PVID: 1, Tagged: nil, Untagged: []uint16{1}},
+			{PVID: 1, Tagged: nil, Untagged: []uint16{1}},
+			{PVID: 20, Tagged: []uint16{20}, Untagged: []uint16{1}},
+			{PVID: 20, Tagged: []uint16{20}, Untagged: []uint16{1}},
+			{PVID: 170, Tagged: nil, Untagged: []uint16{170}},
+			{PVID: 170, Tagged: nil, Untagged: []uint16{170}},
+			{PVID: 170, Tagged: nil, Untagged: []uint16{170}},
 		},
 	}
 
-	want := `hostname: sw1
-
+	want := `---
+hostname: sw1
 vlans:
-  1: Default
-  10: mgmt
-  20: services
-  170: externalh
-
-pvids:
-  port1: 20
-  port2: 1
-  port3: 1
-  port4: 20
-  port5: 20
-  port6: 170
-  port7: 170
-  port8: 170
-
-vlan-ports:
+  - vid: 1
+    name: Default
+  - vid: 10
+    name: mgmt
+  - vid: 20
+    name: services
+  - vid: 170
+    name: externalh
+ports:
   port1:
+    pvid: 20
     tagged: [10, 20]
     untagged: [1]
   port2:
+    pvid: 1
     tagged: []
     untagged: [1]
   port3:
+    pvid: 1
     tagged: []
     untagged: [1]
   port4:
+    pvid: 20
     tagged: [20]
     untagged: [1]
   port5:
+    pvid: 20
     tagged: [20]
     untagged: [1]
   port6:
+    pvid: 170
     tagged: []
     untagged: [170]
   port7:
+    pvid: 170
     tagged: []
     untagged: [170]
   port8:
+    pvid: 170
     tagged: []
     untagged: [170]
 `
@@ -104,7 +104,7 @@ func TestQuoteIfNeeded(t *testing.T) {
 		{"true", `"true"`},
 		{"NO", `"NO"`},
 		{"1abc", `"1abc"`},
-		{"has space", "has space"}, // spaces alone are allowed in plain scalars by our rules
+		{"has space", "has space"},
 		{"has:colon", `"has:colon"`},
 		{"has#hash", `"has#hash"`},
 		{`has"quote`, `"has\"quote"`},
@@ -119,7 +119,7 @@ func TestQuoteIfNeeded(t *testing.T) {
 func TestEmit_QuotesReservedHostname(t *testing.T) {
 	c := &cfg.Config{Hostname: "true", VLANs: map[uint16]string{}}
 	got := Emit(c)
-	if !strings.HasPrefix(got, `hostname: "true"`) {
-		t.Errorf("expected quoted reserved hostname, got: %q", got[:20])
+	if !strings.Contains(got, `hostname: "true"`) {
+		t.Errorf("expected quoted reserved hostname, got: %q", got)
 	}
 }
