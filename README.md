@@ -1,45 +1,25 @@
 # tlsg108e-cfg
 
-Standalone Go CLI that decodes TP-Link TL-SG108E `.cfg` backups into deterministic YAML, intended for use as a `git diff` textconv driver.
+Go program that decodes TP-Link TL-SG108E `.cfg` backups into YAML, intended for use as a `git diff` textconv driver.
 
-v1 surfaces VLAN name registry, PVIDs, and per-port tagged/untagged VLAN membership. Other config sections are not decoded ([tlsg108e-cfg-format.md](tlsg108e-cfg-format.md)).
+So far it can only read/present these details in the settings:
 
-## Install
+- Hostname
+- List of 802.1Q VLANs
+- 802.1Q VLAN tagged or untagged assignment, per port
+- 802.1Q VLAN PVID, per port
 
-```sh
-git clone <this-repo>
-cd tplink-tlsg108e-config
-go install ./cmd/tlsg108e-cfg
-```
+## Limitations
 
-The binary lands in `$(go env GOBIN)` (typically `~/go/bin`). Ensure that's on your `PATH`.
-
-To wire as a git diff driver in a consuming repo:
-
-```
-git config diff.tlsg108e.textconv tlsg108e-cfg
-git config diff.tlsg108e.binary true
-echo '*.cfg diff=tlsg108e' >> .gitattributes
-```
+- MTU VLAN and Port-Based VLAN are not represented here.
+- All other settings are not represented yet.
+- Didn't investigate whether this config structure is relevant for other TP-Link managed switches or devices, so for now it just exists to serve the TL-SG108E only.
 
 ## Usage
 
-```sh
-tlsg108e-cfg path/to/config.cfg     # decode file to stdout
-tlsg108e-cfg -                       # decode stdin to stdout
-```
+``tlsg103e-cfg "./config.cfg"``
 
-Exits non-zero on any decode error (including unexpected file size — see plan).
-
-## Git diff integration (in a consuming repo)
-
-```sh
-git config diff.tlsg108e.textconv tlsg108e-cfg
-git config diff.tlsg108e.binary true
-echo '*.cfg diff=tlsg108e' >> .gitattributes
-```
-
-## Output
+produces this stdout:
 
 ```yaml
 ---
@@ -57,8 +37,22 @@ ports:
   # ... port2..port8
 ```
 
+Exits non-zero on any decode error (including unexpected file size — see plan).
 
-## Limitations
+## Install
 
-- only 802.1Q VLAN definitions are supported. MTU VLAN and Port-Based VLAN are not represented here.
-- VLAN entries are stored in **creation order** in the binary. The output is keyed by VID (in `vlans`) and by port (in `vlan-ports`), so creation order never reaches the YAML — re-creating a VLAN won't produce noisy unrelated diffs.
+```sh
+git clone <this-repo>
+cd tplink-tlsg108e-config
+go install ./cmd/tlsg108e-cfg
+```
+
+The binary lands in `$(go env GOBIN)` (typically `~/go/bin`). Ensure that's on your `PATH`.
+
+Git diff integration:
+
+```sh
+git config diff.tlsg108e.textconv tlsg108e-cfg
+git config diff.tlsg108e.binary true
+echo '*.cfg diff=tlsg108e' >> .gitattributes
+```
